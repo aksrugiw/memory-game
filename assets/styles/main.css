@@ -1,6 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Lato&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Lato&display=swap');
 
-@media (max-width: 62em) {
+@media (max-width: 75em) {
   html {
     font-size: 62.5%;
   }
@@ -42,6 +42,11 @@ body {
   justify-content: center;
 }
 
+.game-layout {
+  position: relative;
+  width: 52.5rem;
+}
+
 .board {
   width: 52.5rem;
   display: flex;
@@ -52,42 +57,76 @@ body {
 
 .game-status {
   position: absolute;
-  top: 9rem;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 50%;
+  right: calc(100% + 2rem);
+  width: 18.5rem;
+  min-height: 25rem;
   display: flex;
-  gap: 0.8rem;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  color: #335c67;
-  font-size: 1.8rem;
+  gap: 1.8rem;
+  padding: 2rem 1.2rem;
+  box-sizing: border-box;
+  color: #fff4cf;
+  background: #17483e;
+  border: 0.35rem dashed #e7bd55;
+  border-radius: 1.4rem;
+  box-shadow: inset 0 0 0 0.45rem rgba(255, 244, 207, 0.1), 0 0.5rem 0.8rem rgba(0, 0, 0, 0.18);
+  font-family: Kalam, cursive;
+  transform: translateY(-50%) rotate(-1deg);
 }
 
 .game-time { font-variant-numeric: tabular-nums; }
 
+.scoreboard-title {
+  color: #f4d06f;
+  font-size: 1.8rem;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 .game-stat {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.2rem;
+  font-size: 1.9rem;
+  line-height: 1.15;
 }
 
 .timer-label {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
+  font-size: 1.8rem;
+}
+
+.game-time,
+.move-count {
+  color: #fff4cf;
+  font-family: Kalam, cursive;
+  font-size: 4rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .restart-button {
   border: 0;
   border-radius: 0.6rem;
   padding: 0.6rem 1rem;
-  color: #fff;
-  background: #335c67;
-  font: inherit;
+  color: #17483e;
+  background: #f4d06f;
+  font-family: Kalam, cursive;
+  font-weight: 700;
   font-size: 1.4rem;
   cursor: pointer;
 }
 
-.restart-button:hover { background: #264750; }
+.restart-button:hover { background: #ffe292; }
 
 .restart-choice-actions {
   display: flex;
@@ -287,6 +326,32 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   .card-deal { animation-delay: 0s; }
+}
+
+@media (max-width: 62em) {
+  .game-layout {
+    width: min(52.5rem, calc(100vw - 2rem));
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .game-status {
+    width: min(52.5rem, calc(100vw - 2rem));
+    position: static;
+    min-height: 0;
+    flex-direction: row;
+    justify-content: space-around;
+    gap: 1rem;
+    padding: 0.8rem 1rem;
+    transform: none;
+  }
+
+  .board { width: 100%; }
+  .scoreboard-title { display: none; }
+  .game-stat { flex-direction: row; gap: 0.5rem; font-size: 1.6rem; }
+  .game-time, .move-count { font-size: 2.5rem; }
+  .timer-label { font-size: 1.5rem; }
 }
 
 @keyframes match-celebrate {
