@@ -145,6 +145,8 @@ describe('MemoryGame', () => {
     expect(originalCards[0].classList.contains('card-on')).toBe(true);
 
     document.querySelector('.restart-button').click();
+    expect(document.querySelector('.restart-choice-overlay').textContent).toContain('current theme or choose a different theme');
+    document.querySelector('.restart-current-button').click();
 
     const restartedCards = [...document.querySelectorAll('.main .card')];
     expect(document.querySelector('.game-time').textContent).toBe('0s');

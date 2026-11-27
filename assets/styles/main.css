@@ -83,6 +83,16 @@ body {
 
 .restart-button:hover { background: #264750; }
 
+.restart-choice-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  width: 100%;
+}
+
+.restart-choice-actions .modal-button { margin-bottom: 1rem; }
+
 .card {
   height: 12rem;
   width: 12rem;
