@@ -38,9 +38,11 @@ export class MemoryGame {
       this.disableCards();
 
       if (this.compareCards()) {
+        this.playMatchSound();
         this.keepCards();
         this.enableCards();
       } else {
+        this.playMismatchSound();
         this.hideCardsAfterTime();
       }
     }
@@ -104,7 +106,7 @@ export class MemoryGame {
     const modal = new Modal({
       container: document.querySelector(".main"),
       header: "Congratulation!",
-      body: `<p>You won the game in <strong>${this.getElapsedTime()}s</strong> after <strong>${this.moves} moves</strong>!</p>`,
+      body: `<p>You won the game in <strong>${this.getFormattedTime()}</strong> after <strong>${this.moves} moves</strong>!</p>`,
       buttonText: "Play again",
       actionAfterClose: document.location.reload.bind(document.location),
     });
@@ -129,14 +131,54 @@ export class MemoryGame {
     return this.startedAt ? Math.floor((Date.now() - this.startedAt) / 1000) : 0;
   }
 
+  getFormattedTime() {
+    const elapsed = this.getElapsedTime();
+    const minutes = Math.floor(elapsed / 60);
+    const seconds = elapsed % 60;
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+
   updateTimer() {
     const display = document.querySelector(".game-time");
-    if (display) display.textContent = `${this.getElapsedTime()}s`;
+    if (display) display.textContent = this.getFormattedTime();
   }
 
   updateMoveCount() {
     const display = document.querySelector(".move-count");
     if (display) display.textContent = String(this.moves);
+  }
+
+  playMatchSound() {
+    this.playToneSequence([659.25, 830.61, 987.77], "triangle", 0.12, 0.1, 0.13);
+  }
+
+  playMismatchSound() {
+    this.playToneSequence([440, 349.23], "sine", 0.08, 0.13, 0.18);
+  }
+
+  playToneSequence(frequencies, waveform, volume, spacing, duration) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    try {
+      const context = new AudioContext();
+      frequencies.forEach((frequency, index) => {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const start = context.currentTime + index * spacing;
+        oscillator.type = waveform;
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(volume, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(start);
+        oscillator.stop(start + duration);
+      });
+      setTimeout(() => context.close(), (frequencies.length * spacing + duration) * 1000);
+    } catch (error) {
+      // Sound is optional; gameplay remains available if audio is blocked.
+    }
   }
 
   playWinMusic() {

@@ -59,11 +59,25 @@ describe('MemoryGame', () => {
   test('keeps matching cards face up', () => {
     const { cards, game } = createGame(['foo']);
     jest.spyOn(game, 'finishGame').mockImplementation(() => {});
+    const matchSound = jest.spyOn(game, 'playMatchSound').mockImplementation(() => {});
 
     cards[0].click();
     cards[1].click();
 
     expect([...cards].every((card) => card.classList.contains('card-keep'))).toBe(true);
+    expect(matchSound).toHaveBeenCalledTimes(1);
+  });
+
+  test('plays a different sound when the revealed cards do not match', () => {
+    jest.useFakeTimers();
+    const { cards, game } = createGame(['foo', 'bar']);
+    const mismatchSound = jest.spyOn(game, 'playMismatchSound').mockImplementation(() => {});
+    const differentCard = [...cards].find((card) => card.querySelector('img').alt !== cards[0].querySelector('img').alt);
+
+    cards[0].click();
+    differentCard.click();
+
+    expect(mismatchSound).toHaveBeenCalledTimes(1);
   });
 
   test('counts each pair of revealed cards as one move', () => {
@@ -108,7 +122,16 @@ describe('MemoryGame', () => {
     game.startedAt = Date.now() - 2000;
     jest.advanceTimersByTime(250);
 
-    expect(container.querySelector('.game-time').textContent).toBe('2s');
+    expect(container.querySelector('.game-time').textContent).toBe('00:02');
+  });
+
+  test('formats times longer than a minute as minutes and seconds', () => {
+    const { game, container } = createGame();
+    game.startedAt = Date.now() - 65000;
+
+    game.updateTimer();
+
+    expect(container.querySelector('.game-time').textContent).toBe('01:05');
   });
 
   test('does not start the timer when an already revealed card is clicked', () => {
@@ -154,7 +177,7 @@ describe('MemoryGame', () => {
     main();
     const originalCards = [...document.querySelectorAll('.main .card')];
     originalCards[0].click();
-    expect(document.querySelector('.game-time').textContent).toBe('0s');
+    expect(document.querySelector('.game-time').textContent).toBe('00:00');
     expect(originalCards[0].classList.contains('card-on')).toBe(true);
 
     document.querySelector('.restart-button').click();
@@ -162,7 +185,7 @@ describe('MemoryGame', () => {
     document.querySelector('.restart-current-button').click();
 
     const restartedCards = [...document.querySelectorAll('.main .card')];
-    expect(document.querySelector('.game-time').textContent).toBe('0s');
+    expect(document.querySelector('.game-time').textContent).toBe('00:00');
     expect(restartedCards).toHaveLength(originalCards.length);
     expect(restartedCards.some((card) => originalCards.includes(card))).toBe(false);
     expect(restartedCards.every((card) => !card.classList.contains('card-on'))).toBe(true);

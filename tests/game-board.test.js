@@ -20,7 +20,7 @@ describe('GameBoard', () => {
 
     gameBoard.render();
 
-    expect(document.querySelector('.game-time').textContent).toBe('0s');
+    expect(document.querySelector('.game-time').textContent).toBe('00:00');
   });
 
   test('render doubled size card array in board', () => {
