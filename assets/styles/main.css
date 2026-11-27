@@ -64,6 +64,12 @@ body {
 
 .game-time { font-variant-numeric: tabular-nums; }
 
+.game-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
 .timer-label {
   display: inline-flex;
   align-items: center;

@@ -10,7 +10,7 @@ export class GameBoard {
   }
 
   render() {
-    this.config.container.innerHTML = `<div class="game-status"><span class="timer-label"><span aria-hidden="true">🕒</span><span>Time</span></span><strong class="game-time">0s</strong><button class="restart-button" type="button">Restart</button></div><div class="board"></div>`;
+    this.config.container.innerHTML = `<div class="game-status"><span class="game-stat"><span class="timer-label"><span aria-hidden="true">🕒</span><span>Time</span></span><strong class="game-time">0s</strong></span><span class="game-stat"><span>Moves</span><strong class="move-count">0</strong></span><button class="restart-button" type="button">Restart</button></div><div class="board"></div>`;
     const board = document.querySelector('.board');
     if (this.size || this.config.cardsContent) {
       this.renderCards(board);

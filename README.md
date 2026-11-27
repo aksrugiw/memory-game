@@ -41,11 +41,11 @@ To Do list:
 
 - [x] add possibility to choose theme
 
-- [ ] add more test
+- [x] add more test
 
-- [ ] animation
+- [x] animation
 
-- [ ] count moves and time
+- [x] count moves and time
 
 ## Credits
 

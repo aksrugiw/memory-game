@@ -66,6 +66,19 @@ describe('MemoryGame', () => {
     expect([...cards].every((card) => card.classList.contains('card-keep'))).toBe(true);
   });
 
+  test('counts each pair of revealed cards as one move', () => {
+    jest.useFakeTimers();
+    const { game, cards, container } = createGame(['foo', 'bar']);
+    const differentCard = [...cards].find((card) => card.querySelector('img').alt !== cards[0].querySelector('img').alt);
+
+    cards[0].click();
+    expect(game.moves).toBe(0);
+    differentCard.click();
+
+    expect(game.moves).toBe(1);
+    expect(container.querySelector('.move-count').textContent).toBe('1');
+  });
+
   test('shows the image faces during the match celebration, then fades them without removing their grid slots', () => {
     jest.useFakeTimers();
     const { cards, game } = createGame(['foo']);

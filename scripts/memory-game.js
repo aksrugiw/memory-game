@@ -8,6 +8,7 @@ export class MemoryGame {
     this.timerInterval = null;
     this.gameOver = false;
     this.pendingTimeouts = [];
+    this.moves = 0;
 
     Object.assign(this.config, settings);
   }
@@ -32,6 +33,8 @@ export class MemoryGame {
     }
 
     if (this.clickedCards.length === 2) {
+      this.moves += 1;
+      this.updateMoveCount();
       this.disableCards();
 
       if (this.compareCards()) {
@@ -101,7 +104,7 @@ export class MemoryGame {
     const modal = new Modal({
       container: document.querySelector(".main"),
       header: "Congratulation!",
-      body: `<p>You won the game in <strong>${this.getElapsedTime()}s</strong>!</p>`,
+      body: `<p>You won the game in <strong>${this.getElapsedTime()}s</strong> after <strong>${this.moves} moves</strong>!</p>`,
       buttonText: "Play again",
       actionAfterClose: document.location.reload.bind(document.location),
     });
@@ -129,6 +132,11 @@ export class MemoryGame {
   updateTimer() {
     const display = document.querySelector(".game-time");
     if (display) display.textContent = `${this.getElapsedTime()}s`;
+  }
+
+  updateMoveCount() {
+    const display = document.querySelector(".move-count");
+    if (display) display.textContent = String(this.moves);
   }
 
   playWinMusic() {
