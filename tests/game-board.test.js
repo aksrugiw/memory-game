@@ -15,6 +15,14 @@ describe('GameBoard', () => {
     expect(document.body.innerHTML).toContain('<div class="board">');
   });
 
+  test('renders a timer display with the board', () => {
+    const gameBoard = new GameBoard({ container: document.body, cardsContent: [] });
+
+    gameBoard.render();
+
+    expect(document.querySelector('.game-time').textContent).toBe('0s');
+  });
+
   test('render doubled size card array in board', () => {
     const testArray = Array(6);
     const gameBoard = new GameBoard({ container: document.body, cardsContent: testArray });

@@ -31,4 +31,16 @@ describe('Card', () => {
 
     expect(document.querySelector('.content').src).toContain('test');
   });
+
+  test('keeps each card animation listener when more cards are rendered', () => {
+    new Card({ container: document.body, content: 'first' }).render();
+    new Card({ container: document.body, content: 'second' }).render();
+    const firstCard = document.querySelector('.card');
+    const animationEnd = new Event('animationend');
+    Object.defineProperty(animationEnd, 'animationName', { value: 'card-deal-in' });
+
+    firstCard.dispatchEvent(animationEnd);
+
+    expect(firstCard.classList.contains('card-deal')).toBe(false);
+  });
 });

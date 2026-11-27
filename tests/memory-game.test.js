@@ -1,86 +1,155 @@
 import { MemoryGame } from '../scripts/memory-game.js';
 import { GameBoard } from '../scripts/game-board.js';
-import { Card } from '../scripts/card.js';
+import { main } from '../scripts/main.js';
 
-let memoryGame, cards, gameBoard;
-beforeAll(() => {
-  gameBoard = new GameBoard({ container: document.body, cardsContent: ['foo', 'bar'] });
-  gameBoard.render();
-  cards = document.querySelectorAll('.card');
-  memoryGame = new MemoryGame({ cards });
-});
+function createGame(contents = ['foo', 'bar']) {
+  document.body.innerHTML = '<main class="main"></main>';
+  const container = document.querySelector('.main');
+  const board = new GameBoard({ container, cardsContent: contents });
+  board.render();
+  const cards = container.querySelectorAll('.card');
+  const game = new MemoryGame({ cards });
+  game.setupClickEvents();
+  return { game, cards, container };
+}
 
 describe('MemoryGame', () => {
-  test('create object', () => {
-    const memoryGame = new MemoryGame({ cards: [1] });
-
-    expect(memoryGame.config.cards.length).toBe(1);
+  afterEach(() => {
+    jest.useRealTimers();
+    document.body.innerHTML = '';
   });
 
-  test('turn over card after click', () => {
-    memoryGame.setupClickEvents();
+  test('stores the configured cards', () => {
+    const game = new MemoryGame({ cards: [1] });
+
+    expect(game.config.cards).toHaveLength(1);
+  });
+
+  test('turns a card over when clicked', () => {
+    const { cards } = createGame();
 
     cards[0].click();
 
     expect(cards[0].classList).toContain('card-on');
   });
 
-  test('disable all cards when second card clicked', () => {
-    memoryGame.setupClickEvents();
-    memoryGame.disableCards = jest.fn();
+  test('disables cards while a mismatched pair is visible', () => {
+    jest.useFakeTimers();
+    const { cards } = createGame(['foo', 'bar']);
+    const differentCard = [...cards].find((card) => card !== cards[0] && card.querySelector('img').alt !== cards[0].querySelector('img').alt);
+
+    cards[0].click();
+    differentCard.click();
+
+    expect([...cards].every((card) => card.classList.contains('disabled'))).toBe(true);
+  });
+
+  test('re-enables cards after a mismatched pair is hidden', () => {
+    jest.useFakeTimers();
+    const { cards } = createGame(['foo', 'bar']);
+    const differentCard = [...cards].find((card) => card !== cards[0] && card.querySelector('img').alt !== cards[0].querySelector('img').alt);
+
+    cards[0].click();
+    differentCard.click();
+    jest.advanceTimersByTime(1000);
+
+    expect([...cards].every((card) => !card.classList.contains('disabled'))).toBe(true);
+  });
+
+  test('keeps matching cards face up', () => {
+    const { cards, game } = createGame(['foo']);
+    jest.spyOn(game, 'finishGame').mockImplementation(() => {});
 
     cards[0].click();
     cards[1].click();
 
-    expect(memoryGame.disableCards).toHaveBeenCalled();
+    expect([...cards].every((card) => card.classList.contains('card-keep'))).toBe(true);
   });
 
-  test('enable all cards when second card clicked', () => {
-    memoryGame.setupClickEvents();
-    memoryGame.enableCards = jest.fn();
+  test('shows the image faces during the match celebration, then fades them without removing their grid slots', () => {
+    jest.useFakeTimers();
+    const { cards, game } = createGame(['foo']);
+    jest.spyOn(game, 'finishGame').mockImplementation(() => {});
 
     cards[0].click();
     cards[1].click();
 
-    expect(memoryGame.enableCards).toHaveBeenCalled();
+    expect([...cards].every((card) =>
+      card.classList.contains('card-match-celebrate') &&
+      card.querySelector('.card-front-face img') &&
+      card.querySelector('.card-back-face')
+    )).toBe(true);
+    expect([...cards].every((card) => card.isConnected)).toBe(true);
+
+    jest.advanceTimersByTime(480);
+
+    expect([...cards].every((card) => card.classList.contains('card-vanishing'))).toBe(true);
+    expect([...cards].every((card) => card.isConnected)).toBe(true);
   });
 
-  test('if cards match keep them in front of', () => {
-    const cardsContent = ['foo', 'foo'];
-    document.body.innerHTML = '';
-    const gameBoard = new GameBoard({ container: document.body, cardsContent });
-    gameBoard.render();
-    const cards = document.querySelectorAll('.card');
-    const memoryGame = new MemoryGame({ cards });
-    memoryGame.setupClickEvents();
+  test('starts the timer on the first card and displays elapsed seconds', () => {
+    jest.useFakeTimers();
+    const { game, cards, container } = createGame(['foo', 'bar']);
 
     cards[0].click();
-    cards[1].click();
+    game.startedAt = Date.now() - 2000;
+    jest.advanceTimersByTime(250);
 
-    const matchedCards = document.querySelectorAll('.card-keep');
-
-    expect(matchedCards.length).toBe(2);
+    expect(container.querySelector('.game-time').textContent).toBe('2s');
   });
 
-  test('display success message after finish game', () => {
-    document.body.innerHTML = `<main class="main"></main>`;
-    const main = document.querySelector('.main');
-    const gameBoard = new GameBoard({ container: main, cardsContent: [] });
+  test('does not start the timer when an already revealed card is clicked', () => {
+    const { game, cards } = createGame(['foo']);
+    cards[0].classList.add('card-on');
 
-    gameBoard.render();
-    memoryGame.finishGame();
+    cards[0].click();
 
-    expect(document.body.innerHTML).toContain('Congratulation!');
+    expect(game.startedAt).toBeNull();
   });
 
-  test('display game time after finish game ', () => {
-    const gameBoard = new GameBoard({ container: document.body, cardsContent: [] });
-    const time = '30s';
+  test('allows an earlier rendered card to be clicked after its deal animation ends', () => {
+    const { cards } = createGame(['foo', 'bar']);
+    const animationEnd = new Event('animationend');
+    Object.defineProperty(animationEnd, 'animationName', { value: 'card-deal-in' });
 
-    gameBoard.render();
-    memoryGame.finish(time);
-    const displayTime = document.querySelector('.game-time');
+    cards[0].dispatchEvent(animationEnd);
+    cards[0].click();
 
-    expect(displayTime.innerHTML).toBe('time');
+    expect(cards[0].classList.contains('card-deal')).toBe(false);
+    expect(cards[0].classList.contains('card-on')).toBe(true);
+  });
+
+  test('stops the timer and plays the win tune when the game finishes', () => {
+    const { game, container } = createGame([]);
+    game.timerInterval = setInterval(() => {}, 1000);
+    const timerId = game.timerInterval;
+    const playWinMusic = jest.spyOn(game, 'playWinMusic').mockImplementation(() => {});
+    const clearIntervalSpy = jest.spyOn(global, 'clearInterval');
+
+    game.finishGame();
+
+    expect(playWinMusic).toHaveBeenCalledTimes(1);
+    expect(clearIntervalSpy).toHaveBeenCalledWith(timerId);
+    expect(game.gameOver).toBe(true);
+    expect(container.textContent).toContain('You won the game');
+    clearInterval(timerId);
+    clearIntervalSpy.mockRestore();
+  });
+
+  test('restart resets the timer and renders a fresh board', () => {
+    document.body.innerHTML = '<main class="main"></main>';
+    main();
+    const originalCards = [...document.querySelectorAll('.main .card')];
+    originalCards[0].click();
+    expect(document.querySelector('.game-time').textContent).toBe('0s');
+    expect(originalCards[0].classList.contains('card-on')).toBe(true);
+
+    document.querySelector('.restart-button').click();
+
+    const restartedCards = [...document.querySelectorAll('.main .card')];
+    expect(document.querySelector('.game-time').textContent).toBe('0s');
+    expect(restartedCards).toHaveLength(originalCards.length);
+    expect(restartedCards.some((card) => originalCards.includes(card))).toBe(false);
+    expect(restartedCards.every((card) => !card.classList.contains('card-on'))).toBe(true);
   });
 });
