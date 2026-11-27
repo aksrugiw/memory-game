@@ -1,9 +1,13 @@
-import { Modal } from './modal.js';
+import { Modal } from "./modal.js";
 
 export class MemoryGame {
   constructor(settings) {
     this.config = {};
     this.clickedCards = [];
+    this.startedAt = null;
+    this.timerInterval = null;
+    this.gameOver = false;
+    this.pendingTimeouts = [];
 
     Object.assign(this.config, settings);
   }
@@ -11,13 +15,17 @@ export class MemoryGame {
   setupClickEvents() {
     const self = this;
     this.config.cards.forEach((card) => {
-      card.addEventListener('click', (e) => self.turnOverCard(e));
+      card.addEventListener("click", (e) => self.turnOverCard(e));
     });
   }
 
   turnOverCard(e) {
-    e.target.classList.add('card-on');
-    this.clickedCards.push(e.target);
+    if (this.gameOver) return;
+    const card = e.currentTarget || e.target;
+    if (card.classList.contains("disabled") || card.classList.contains("card-on") || card.classList.contains("card-keep")) return;
+    if (!this.startedAt) this.startTimer();
+    card.classList.add("card-on");
+    this.clickedCards.push(card);
 
     if (this.clickedCards.length < 2) {
       return;
@@ -38,20 +46,27 @@ export class MemoryGame {
   }
 
   compareCards() {
-    return this.clickedCards[0].children[0].alt === this.clickedCards[1].children[0].alt;
+    return this.clickedCards[0].querySelector("img").alt === this.clickedCards[1].querySelector("img").alt;
   }
 
   keepCards() {
-    this.clickedCards.forEach((card) => {
-      card.classList.remove('card-on', 'card-back');
-      card.classList.add('card-keep');
+    const matchedCards = [...this.clickedCards];
+    matchedCards.forEach((card) => {
+      card.classList.remove("card-on", "card-back");
+      card.classList.add("card-keep", "card-match-celebrate");
     });
 
-    const backCards = document.querySelectorAll('.card-back');
-
-    if (backCards.length === 0) {
-      this.finishGame();
-    }
+    const celebrateTimeout = setTimeout(() => {
+      matchedCards.forEach((card) => {
+        card.classList.remove("card-match-celebrate");
+        card.classList.add("card-vanishing");
+      });
+      const finishTimeout = setTimeout(() => {
+        if (document.querySelectorAll(".card-back").length === 0) this.finishGame();
+      }, 360);
+      this.pendingTimeouts.push(finishTimeout);
+    }, 480);
+    this.pendingTimeouts.push(celebrateTimeout);
   }
 
   hideCardsAfterTime() {
@@ -60,34 +75,84 @@ export class MemoryGame {
 
   disableCards() {
     this.config.cards.forEach((card) => {
-      card.classList.add('disabled');
+      card.classList.add("disabled");
     });
   }
 
   enableCards() {
     this.config.cards.forEach((card) => {
-      card.classList.remove('disabled');
+      card.classList.remove("disabled");
     });
   }
 
   hideCards() {
-    const flippedCards = document.querySelectorAll('.card-on');
+    const flippedCards = document.querySelectorAll(".card-on");
 
     flippedCards.forEach((flippedCard) => {
-      flippedCard.classList.remove('card-on');
+      flippedCard.classList.remove("card-on");
     });
     this.enableCards();
   }
 
   finishGame() {
+    this.gameOver = true;
+    this.stopTimer();
+    this.playWinMusic();
     const modal = new Modal({
-      container: document.querySelector('.main'),
-      header: 'Congratulation!',
-      body: `<p>You won the game!</p>`,
-      buttonText: 'Play again',
+      container: document.querySelector(".main"),
+      header: "Congratulation!",
+      body: `<p>You won the game in <strong>${this.getElapsedTime()}s</strong>!</p>`,
+      buttonText: "Play again",
       actionAfterClose: document.location.reload.bind(document.location),
     });
 
     modal.open();
+  }
+
+  startTimer() {
+    this.startedAt = Date.now();
+    this.timerInterval = setInterval(() => this.updateTimer(), 250);
+    this.updateTimer();
+  }
+
+  stopTimer() {
+    clearInterval(this.timerInterval);
+    this.timerInterval = null;
+    this.pendingTimeouts.forEach((timeout) => clearTimeout(timeout));
+    this.pendingTimeouts = [];
+  }
+
+  getElapsedTime() {
+    return this.startedAt ? Math.floor((Date.now() - this.startedAt) / 1000) : 0;
+  }
+
+  updateTimer() {
+    const display = document.querySelector(".game-time");
+    if (display) display.textContent = `${this.getElapsedTime()}s`;
+  }
+
+  playWinMusic() {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    try {
+      const context = new AudioContext();
+      [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const start = context.currentTime + index * 0.16;
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.15);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(start);
+        oscillator.stop(start + 0.16);
+      });
+      setTimeout(() => context.close(), 1000);
+    } catch (error) {
+      // Sound is optional; the win screen remains available if audio is blocked.
+    }
   }
 }

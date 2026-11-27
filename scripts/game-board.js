@@ -10,7 +10,7 @@ export class GameBoard {
   }
 
   render() {
-    this.config.container.innerHTML = `<div class="board"></div>`;
+    this.config.container.innerHTML = `<div class="game-status"><span class="timer-label"><span aria-hidden="true">🕒</span><span>Time</span></span><strong class="game-time">0s</strong><button class="restart-button" type="button">Restart</button></div><div class="board"></div>`;
     const board = document.querySelector('.board');
     if (this.size || this.config.cardsContent) {
       this.renderCards(board);
@@ -20,7 +20,7 @@ export class GameBoard {
   renderCards(board) {
     const shuffledArray = this.shuffleArray(this.doubleArray(this.config.cardsContent));
     for (let i = 0; i < this.size * 2; i++) {
-      const card = new Card({ container: board, content: shuffledArray[i] });
+      const card = new Card({ container: board, content: shuffledArray[i], dealDelay: i * 45 });
       card.render();
     }
   }
